@@ -94,29 +94,34 @@ export const login = (req, res) => {
   pool.query("SELECT * FROM usuarios WHERE email = $1", [email])
     .then(result => {
       if (result.rows.length === 0) {
-        return res.status(401).json({
+        res.status(401).json({
           message: "Credenciales incorrectas"
         });
+        return null;
       }
 
       usuarioActual = result.rows[0];
 
       if (usuarioActual.bloqueado) {
-        return res.status(403).json({
+        res.status(403).json({
           message: "Usuario bloqueado por demasiados intentos fallidos"
         });
+        return null;
       }
 
       if (!usuarioActual.activo) {
-        return res.status(403).json({
+        res.status(403).json({
           message: "Usuario inactivo"
         });
+        return null;
       }
 
       return bcrypt.compare(password, usuarioActual.password_hash);
     })
     .then(passwordValida => {
-      if (passwordValida === undefined) return;
+      if (passwordValida === null) {
+        return null;
+      }
 
       if (!passwordValida) {
         const nuevosIntentos = usuarioActual.intentos_fallidos + 1;
@@ -133,6 +138,8 @@ export const login = (req, res) => {
               ? "Usuario bloqueado después de 5 intentos fallidos"
               : `Credenciales incorrectas. Intentos fallidos: ${nuevosIntentos}`
           });
+
+          return null;
         });
       }
 
@@ -144,7 +151,9 @@ export const login = (req, res) => {
       );
     })
     .then(result => {
-      if (!result) return;
+      if (!result) {
+        return null;
+      }
 
       const codigo = generarCodigoMFA();
 
@@ -157,7 +166,9 @@ export const login = (req, res) => {
       );
     })
     .then(result => {
-      if (!result) return;
+      if (!result) {
+        return;
+      }
 
       res.json({
         message: "Credenciales correctas. Código MFA generado",
@@ -197,17 +208,19 @@ export const verificarMFA = (req, res) => {
   )
     .then(result => {
       if (result.rows.length === 0) {
-        return res.status(400).json({
+        res.status(400).json({
           message: "Código MFA no encontrado o expirado"
         });
+        return null;
       }
 
       codigoActual = result.rows[0];
 
       if (codigoActual.intentos >= 3) {
-        return res.status(403).json({
+        res.status(403).json({
           message: "Código MFA bloqueado por demasiados intentos"
         });
+        return null;
       }
 
       if (codigoActual.codigo !== codigo) {
@@ -220,6 +233,8 @@ export const verificarMFA = (req, res) => {
           res.status(401).json({
             message: "Código MFA incorrecto"
           });
+
+          return null;
         });
       }
 
@@ -231,7 +246,7 @@ export const verificarMFA = (req, res) => {
       );
     })
     .then(result => {
-      if (!result) return;
+      if (!result) return null;
 
       return pool.query(
         `SELECT id, email, nombre_completo, tienda_id
@@ -241,7 +256,14 @@ export const verificarMFA = (req, res) => {
       );
     })
     .then(result => {
-      if (!result) return;
+      if (!result) return null;
+
+      if (result.rows.length === 0) {
+        res.status(404).json({
+          message: "Usuario no encontrado"
+        });
+        return null;
+      }
 
       usuarioActual = result.rows[0];
 

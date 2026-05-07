@@ -1,9 +1,15 @@
-import rolesRoutes from "./routes/roles.routes.js";
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+
 import { pool } from "./config/db.js";
+
 import authRoutes from "./routes/auth.routes.js";
+import logsRoutes from "./routes/logs.routes.js";
+import rolesRoutes from "./routes/roles.routes.js";
+import usersRoutes from "./routes/users.routes.js";
+import productsRoutes from "./routes/products.routes.js";
+
 
 dotenv.config();
 
@@ -14,6 +20,9 @@ app.use(express.json());
 
 app.use("/api/auth", authRoutes);
 app.use("/api/roles", rolesRoutes);
+app.use("/api/users", usersRoutes);
+app.use("/api/products", productsRoutes);
+app.use("/api/logs", logsRoutes);
 
 app.get("/", (req, res) => {
   res.json({

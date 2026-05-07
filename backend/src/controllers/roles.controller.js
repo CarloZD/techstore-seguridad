@@ -54,7 +54,8 @@ export const actualizarRol = (req, res) => {
 
   pool.query(
     `UPDATE roles
-     SET nombre = $1, descripcion = $2
+     SET nombre = $1,
+         descripcion = $2
      WHERE id = $3
      RETURNING *`,
     [nombre.toUpperCase(), descripcion, id]
@@ -88,9 +89,10 @@ export const eliminarRol = (req, res) => {
   )
     .then(result => {
       if (result.rows.length > 0) {
-        return res.status(400).json({
+        res.status(400).json({
           message: "No se puede eliminar el rol porque tiene usuarios asignados"
         });
+        return null;
       }
 
       return pool.query(
